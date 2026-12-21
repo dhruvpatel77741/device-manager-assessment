@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { authenticate } from './api';
 import type { Device } from './types';
+import { getDisplayName } from './utils';
+import './App.css';
 
-/**
- * Works. Looks like this.
- */
 export default function LoginModal({
 	device,
 	onClose,
@@ -19,52 +18,92 @@ export default function LoginModal({
 	const [busy, setBusy] = useState(false);
 	const [failed, setFailed] = useState(false);
 
-	async function submit() {
-		setBusy(true);
-		const ok = await authenticate(device.id, username, password);
-		setBusy(false);
-		if (ok) {
-			onDone();
-			onClose();
-			return;
+	useEffect(() => {
+		function onKeyDown(e: KeyboardEvent) {
+			if (e.key === 'Escape' && !busy) {
+				onClose();
+			}
 		}
-		setFailed(true);
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
+	}, [busy, onClose]);
+
+	async function handleSubmit(e: React.FormEvent) {
+		e.preventDefault();
+		setBusy(true);
+		setFailed(false);
+		try {
+			const ok = await authenticate(device.id, username, password);
+			if (ok) {
+				onDone();
+				onClose();
+				return;
+			}
+			setFailed(true);
+		} catch {
+			setFailed(true);
+		} finally {
+			setBusy(false);
+		}
 	}
 
 	return (
-		<div
-			style={{
-				position: 'fixed',
-				top: 100,
-				left: 100,
-				border: '1px solid black',
-				background: 'white',
-				padding: 10,
-			}}
-		>
-			<div>Log in to {device.ip}</div>
-			<div>
-				<input
-					value={username}
-					onChange={(e) => setUsername(e.target.value)}
-					placeholder="username"
-				/>
-			</div>
-			<div>
-				<input
-					type="password"
-					value={password}
-					onChange={(e) => setPassword(e.target.value)}
-					placeholder="password"
-				/>
-			</div>
-			{failed ? <div>failed</div> : null}
-			<button type="button" onClick={() => void submit()} disabled={busy}>
-				{busy ? 'wait' : 'log in'}
-			</button>
-			<button type="button" onClick={onClose}>
-				cancel
-			</button>
+		<div className="dm-backdrop">
+			<dialog open className="dm-modal" aria-labelledby="dm-login-title">
+				<h2 id="dm-login-title" className="text-lg font-semibold">
+					Log in to {getDisplayName(device)}
+				</h2>
+				<p className="dm-mono mb-4 text-xs text-slate-500">{device.ip}</p>
+
+				<form onSubmit={(e) => void handleSubmit(e)}>
+					<div className="dm-field">
+						<label htmlFor="dm-username">Username</label>
+						<input
+							id="dm-username"
+							value={username}
+							onChange={(e) => setUsername(e.target.value)}
+							autoComplete="username"
+							required
+						/>
+					</div>
+
+					<div className="dm-field">
+						<label htmlFor="dm-password">Password</label>
+						<input
+							id="dm-password"
+							type="password"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							autoComplete="current-password"
+							required
+						/>
+					</div>
+
+					{failed ? (
+						<div className="dm-error" role="alert">
+							Login failed. Check credentials and try again.
+						</div>
+					) : null}
+
+					<div className="dm-modal-actions">
+						<button
+							type="button"
+							className="dm-btn"
+							onClick={onClose}
+							disabled={busy}
+						>
+							Cancel
+						</button>
+						<button
+							type="submit"
+							className="dm-btn dm-btn--primary"
+							disabled={busy}
+						>
+							{busy ? 'Logging in...' : 'Log in'}
+						</button>
+					</div>
+				</form>
+			</dialog>
 		</div>
 	);
 }
