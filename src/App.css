@@ -335,6 +335,8 @@
 }
 
 .dm-modal {
+	position: static;
+	margin: 0;
 	width: 100%;
 	max-width: 24rem;
 	border: 1px solid rgb(226 232 240);
