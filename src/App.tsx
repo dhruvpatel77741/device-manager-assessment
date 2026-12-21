@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import './App.css'
 import LoginModal from './LoginModal';
 import { snapshotUrl, useDiscovery } from './api';
 import type { Device } from './types';
